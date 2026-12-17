@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Link router",
+    "title": "Links",
     "description": "Opens external HTTPS links in Safari from the iOS Home Screen app. Opens GitHub pull requests in the Forge review tab."
   }
 }

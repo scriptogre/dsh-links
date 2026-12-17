@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/dsh-link-router',
+  id: '@local/dsh-links',
   factory(require) {
     const REVIEW_PREFIX = 'dsh-resource://forge-review/'
     const PULL_REQUEST_PATH = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)(?:\/.*)?$/
@@ -78,7 +78,7 @@ window.__ModuleLoader__.load({
         ctx.effect(() => {
           document.addEventListener('click', onClick, true)
           return () => { document.removeEventListener('click', onClick, true) }
-        }, 'link-router: link clicks')
+        }, 'links: link clicks')
 
         if (standalone) {
           const nativeOpen = window.open
@@ -91,7 +91,7 @@ window.__ModuleLoader__.load({
           window.open = routeOpen
           ctx.effect(() => () => {
             if (window.open === routeOpen) window.open = nativeOpen
-          }, 'link-router: window.open')
+          }, 'links: window.open')
         }
       },
     }
