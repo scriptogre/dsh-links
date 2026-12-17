@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Link router",
+    "description": "Opens external DSH links in Safari from the iOS Home Screen app. Opens GitHub pull requests in the Forge review tab."
+  }
+}

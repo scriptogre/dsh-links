@@ -1,0 +1,3 @@
+- insert:
+    - id: link-router
+      name: '@local/dsh-link-router'
