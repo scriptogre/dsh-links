@@ -1,7 +1,7 @@
 {
   "name": "@local/dsh-link-router",
-  "version": "1.0.0",
-  "description": "Opens external DSH links in Safari from the iOS Home Screen app. Opens GitHub pull requests in the Forge review tab.",
+  "version": "1.0.1",
+  "description": "Opens external HTTPS links in Safari from the iOS Home Screen app. Opens GitHub pull requests in the Forge review tab.",
   "license": "MIT",
   "type": "module",
   "exports": {

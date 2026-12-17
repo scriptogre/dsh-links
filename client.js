@@ -31,6 +31,19 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         const standalone = isIosStandalone()
 
+        function handOffUrl(url) {
+          if (!standalone || typeof url !== 'string' || !/^https?:\/\//.test(url)) return false
+          let target
+          try {
+            target = new URL(url)
+          } catch {
+            return false
+          }
+          if (target.protocol !== 'https:') return false
+          window.location.href = `x-safari-${target.href}`
+          return true
+        }
+
         function openInForge(href) {
           const url = pullRequestUrl(href)
           if (url === undefined) return false
@@ -44,9 +57,7 @@ window.__ModuleLoader__.load({
         }
 
         function openInSafari(href) {
-          if (!standalone || !href.startsWith('https://')) return false
-          window.location.href = `x-safari-${href}`
-          return true
+          return handOffUrl(href)
         }
 
         function onClick(event) {
@@ -57,7 +68,8 @@ window.__ModuleLoader__.load({
           if (anchor === null || anchor.hasAttribute('download')) return
           const href = anchor.href
           if (typeof href !== 'string' || !/^https?:\/\//.test(href)) return
-          if (openInForge(href) || openInSafari(href)) {
+          const explicitOpen = anchor.closest('[data-forge-review-detail] header') !== null
+          if ((!explicitOpen && openInForge(href)) || openInSafari(href)) {
             event.preventDefault()
             event.stopPropagation()
           }
@@ -67,6 +79,20 @@ window.__ModuleLoader__.load({
           document.addEventListener('click', onClick, true)
           return () => { document.removeEventListener('click', onClick, true) }
         }, 'link-router: link clicks')
+
+        if (standalone) {
+          const nativeOpen = window.open
+          const routeOpen = function (...args) {
+            const url = args[0]
+            if (typeof url === 'string' && handOffUrl(url)) return null
+            if (url instanceof URL && handOffUrl(url.href)) return null
+            return nativeOpen.apply(this, args)
+          }
+          window.open = routeOpen
+          ctx.effect(() => () => {
+            if (window.open === routeOpen) window.open = nativeOpen
+          }, 'link-router: window.open')
+        }
       },
     }
   },
