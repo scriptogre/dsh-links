@@ -1,5 +1,5 @@
 {
-  "name": "@local/dsh-link-router",
+  "name": "@local/dsh-links",
   "version": "1.0.1",
   "description": "Opens external HTTPS links in Safari from the iOS Home Screen app. Opens GitHub pull requests in the Forge review tab.",
   "license": "MIT",

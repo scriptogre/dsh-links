@@ -1,4 +1,4 @@
-# Link router
+# Links
 
 iOS has no setting that sends in-app links to Safari. This plugin does it for DSH.
 
@@ -9,7 +9,7 @@ iOS has no setting that sends in-app links to Safari. This plugin does it for DS
 
 1. Open **Plugins** in DSH.
 2. Click **Add plugin**.
-3. Enter `https://github.com/scriptogre/dsh-link-router`.
+3. Enter `https://github.com/scriptogre/dsh-links`.
 4. Enable the plugin.
 5. Reopen the Home Screen app.
 

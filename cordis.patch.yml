@@ -1,3 +1,3 @@
 - insert:
-    - id: link-router
-      name: '@local/dsh-link-router'
+    - id: links
+      name: '@local/dsh-links'
