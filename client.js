@@ -1,75 +1,72 @@
 window.__ModuleLoader__.load({
   id: '@local/dsh-links',
-  factory(require) {
-    const REVIEW_PREFIX = 'dsh-resource://forge-review/'
-    const PULL_REQUEST_PATH = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)(?:\/.*)?$/
-
-    function pullRequestUrl(href) {
-      let url
+  factory() {
+    function parseHttps(href) {
+      if (typeof href !== 'string' || !href.startsWith('https://')) return null
       try {
-        url = new URL(href)
+        return new URL(href)
       } catch {
-        return undefined
+        return null
       }
-      if (url.protocol !== 'https:') return undefined
-      if (url.hostname !== 'github.com' && url.hostname !== 'www.github.com') return undefined
-      const match = PULL_REQUEST_PATH.exec(url.pathname)
-      if (match === null) return undefined
-      return `https://github.com/${match[1]}/${match[2]}/pull/${match[3]}`
     }
 
-    function isIosStandalone() {
-      if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
-      const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    function openInForge(ctx, url, anchor) {
+      if (url.hostname !== 'github.com' && url.hostname !== 'www.github.com') return false
+      const path = url.pathname.match(/^\/[^/]+\/[^/]+\/pull\/\d+(?=\/|$)/)?.[0]
+      if (!path || anchor.closest('[data-forge-review-detail] header')) return false
+      if (ctx.get('sidebarRightTabs')?.get('forge-review') === undefined) return false
+
+      const target = encodeURIComponent(`https://github.com${path}`)
+      try {
+        ctx.sidebarRight.openResource(`dsh-resource://forge-review/${target}`)
+        return true
+      } catch {
+        return false
+      }
+    }
+
+    function setupSafari(ctx) {
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
         || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-      if (!iOS || typeof window.matchMedia !== 'function') return false
-      return window.matchMedia('(display-mode: standalone)').matches
+      if (!ios || !window.matchMedia?.('(display-mode: standalone)').matches) return
+
+      function openInSafari(url) {
+        window.location.href = `x-safari-${url.href}`
+        return true
+      }
+
+      ctx.effect(() => {
+        const nativeOpen = window.open
+        function routeOpen(...args) {
+          const href = args[0] instanceof URL ? args[0].href : args[0]
+          const url = parseHttps(href)
+          if (!url) return nativeOpen.apply(this, args)
+          openInSafari(url)
+          return null
+        }
+        window.open = routeOpen
+        return () => {
+          if (window.open === routeOpen) window.open = nativeOpen
+        }
+      }, 'links: window.open')
+      return openInSafari
     }
 
     return {
       inject: ['sidebarRight'],
       apply(ctx) {
-        const standalone = isIosStandalone()
-
-        function handOffUrl(url) {
-          if (!standalone || typeof url !== 'string' || !/^https?:\/\//.test(url)) return false
-          let target
-          try {
-            target = new URL(url)
-          } catch {
-            return false
-          }
-          if (target.protocol !== 'https:') return false
-          window.location.href = `x-safari-${target.href}`
-          return true
-        }
-
-        function openInForge(href) {
-          const url = pullRequestUrl(href)
-          if (url === undefined) return false
-          if (ctx.get('sidebarRightTabs')?.get('forge-review') === undefined) return false
-          try {
-            ctx.sidebarRight.openResource(`${REVIEW_PREFIX}${encodeURIComponent(url)}`)
-            return true
-          } catch {
-            return false
-          }
-        }
-
-        function openInSafari(href) {
-          return handOffUrl(href)
-        }
+        const openInSafari = setupSafari(ctx)
 
         function onClick(event) {
-          if (event.defaultPrevented) return
-          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-          const target = event.target
-          const anchor = target instanceof Element ? target.closest('a[href]') : null
-          if (anchor === null || anchor.hasAttribute('download')) return
-          const href = anchor.href
-          if (typeof href !== 'string' || !/^https?:\/\//.test(href)) return
-          const explicitOpen = anchor.closest('[data-forge-review-detail] header') !== null
-          if ((!explicitOpen && openInForge(href)) || openInSafari(href)) {
+          if (event.defaultPrevented || event.button !== 0) return
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          if (!(event.target instanceof Element)) return
+          const anchor = event.target.closest('a[href]')
+          if (!anchor || anchor.hasAttribute('download')) return
+          const url = parseHttps(anchor.href)
+          if (!url) return
+
+          if (openInForge(ctx, url, anchor) || openInSafari?.(url)) {
             event.preventDefault()
             event.stopPropagation()
           }
@@ -77,22 +74,8 @@ window.__ModuleLoader__.load({
 
         ctx.effect(() => {
           document.addEventListener('click', onClick, true)
-          return () => { document.removeEventListener('click', onClick, true) }
+          return () => document.removeEventListener('click', onClick, true)
         }, 'links: link clicks')
-
-        if (standalone) {
-          const nativeOpen = window.open
-          const routeOpen = function (...args) {
-            const url = args[0]
-            if (typeof url === 'string' && handOffUrl(url)) return null
-            if (url instanceof URL && handOffUrl(url.href)) return null
-            return nativeOpen.apply(this, args)
-          }
-          window.open = routeOpen
-          ctx.effect(() => () => {
-            if (window.open === routeOpen) window.open = nativeOpen
-          }, 'links: window.open')
-        }
       },
     }
   },
